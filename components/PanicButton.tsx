@@ -5,17 +5,20 @@ import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-// 1. Importamos el contexto y el servicio de Firebase
+import { Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { saveAlert } from '@/services/firebase-service';
 import { AlertData } from '@/types';
 
 export default function PanicButton() {
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme];
+
   const [isLoading, setIsLoading] = useState(false);
   const [locationPermission, requestLocationPermission] = Location.useForegroundPermissions();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   
-  // 2. Obtenemos los datos del usuario actual
   const { userData } = useAuth();
   
   const cameraRef = useRef<CameraView | null>(null);
@@ -28,13 +31,11 @@ export default function PanicButton() {
   }, []);
 
   const handlePanicButton = async () => {
-    // Verificación de permisos
     if (!locationPermission?.granted || !cameraPermission?.granted) {
       Alert.alert("Permisos requeridos", "Se necesitan permisos de cámara y ubicación.");
       return;
     }
 
-    // 3. Verificación de usuario identificado
     if (!userData?.hash) {
       Alert.alert("Error", "No estás identificado. Por favor inicia sesión.");
       return;
@@ -43,7 +44,6 @@ export default function PanicButton() {
     setIsLoading(true);
 
     try {
-      // --- CAPTURA DE DATOS ---
       const locationTask = Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
       });
@@ -61,7 +61,6 @@ export default function PanicButton() {
       const timestamp = Date.now();
       const dateStr = new Date(timestamp).toLocaleString();
       
-      // Guardado de imagen local
       const fileName = `alert_${timestamp}.jpg`;
       const newPath = FileSystem.documentDirectory + fileName;
       
@@ -72,21 +71,19 @@ export default function PanicButton() {
         });
       }
 
-      // --- CREACIÓN DEL OBJETO DE ALERTA ---
       const alertData: AlertData = {
         id: timestamp.toString(),
-        userHash: userData.hash, // <-- AQUI CONECTAMOS CON EL USUARIO
+        userHash: userData.hash,
         timestamp: timestamp,
         date: dateStr,
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
-        photoPath: newPath, // Nota: La foto queda local por ahora (se requeriría Firebase Storage para subirla)
+        photoPath: newPath,
         synced: false 
       };
 
       console.log("Alerta capturada:", alertData);
 
-      // --- ENVÍO A FIREBASE ---
       const firebaseSuccess = await saveAlert(alertData);
 
       if (firebaseSuccess) {
@@ -96,7 +93,6 @@ export default function PanicButton() {
         console.log("Fallo al subir a Firebase, se guardará localmente");
       }
 
-      // --- GUARDADO EN HISTORIAL LOCAL ---
       const existingAlerts = await AsyncStorage.getItem('alerts');
       const alerts = existingAlerts ? JSON.parse(existingAlerts) : [];
       alerts.push(alertData);
@@ -117,7 +113,7 @@ export default function PanicButton() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       
       {cameraPermission?.granted && (
         <CameraView 
@@ -128,10 +124,10 @@ export default function PanicButton() {
       )}
 
       {isLoading ? (
-        <ActivityIndicator size="large" color="#D32F2F" />
+        <ActivityIndicator size="large" color={theme.tint} />
       ) : (
         <TouchableOpacity 
-          style={styles.alertButton} 
+          style={[styles.alertButton, { backgroundColor: theme.tint }]} 
           onPress={handlePanicButton}
           activeOpacity={0.7}
         >
@@ -145,7 +141,6 @@ export default function PanicButton() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
@@ -157,8 +152,13 @@ const styles = StyleSheet.create({
     opacity: 0, 
     zIndex: -1,
   },
+  title: {
+    fontSize: 24,
+    marginBottom: 50,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
   alertButton: {
-    backgroundColor: '#D32F2F',
     width: 260,
     height: 260,
     borderRadius: 130,

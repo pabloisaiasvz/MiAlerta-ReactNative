@@ -4,6 +4,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
 export interface AlertData {
   id: string;
   date: string;
@@ -14,6 +17,9 @@ export interface AlertData {
 }
 
 export default function HistoryScreen() {
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme];
+
   const [alerts, setAlerts] = useState<AlertData[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -41,30 +47,30 @@ export default function HistoryScreen() {
 
   const renderItem = ({ item }: { item: AlertData }) => (
     <TouchableOpacity 
-      style={styles.card}
+      style={[styles.card, { backgroundColor: theme.background, borderColor: theme.icon }]}
       onPress={() => router.push(`/alert/${item.id}`)}
     >
       <Image source={{ uri: item.photoPath }} style={styles.cardImage} />
       
       <View style={styles.cardContent}>
-        <Text style={styles.cardTitle}>Alerta #{item.id.slice(-4)}</Text> 
-        <Text style={styles.cardDate}>{item.date}</Text>
-        <Text style={styles.cardLocation} numberOfLines={1}>
+        <Text style={[styles.cardTitle, { color: theme.text }]}>Alerta #{item.id.slice(-4)}</Text> 
+        <Text style={[styles.cardDate, { color: theme.icon }]}>{item.date}</Text>
+        <Text style={[styles.cardLocation, { color: theme.icon }]} numberOfLines={1}>
            Lat: {item.latitude.toFixed(4)}, Lon: {item.longitude.toFixed(4)}
         </Text>
       </View>
 
-      <Ionicons name="chevron-forward" size={24} color="#666" />
+      <Ionicons name="chevron-forward" size={24} color={theme.icon} />
     </TouchableOpacity>
   );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.headerTitle}>Mis Alertas</Text>
-      <View style={styles.divider} />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <Text style={[styles.headerTitle, { color: theme.text }]}>Mis Alertas</Text>
+      <View style={[styles.divider, { backgroundColor: theme.tint }]} />
 
       {loading ? (
-        <ActivityIndicator size="large" color="#D32F2F" style={{ marginTop: 20 }} />
+        <ActivityIndicator size="large" color={theme.tint} style={{ marginTop: 20 }} />
       ) : (
         <FlatList
           data={alerts}
@@ -72,7 +78,7 @@ export default function HistoryScreen() {
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
-            <Text style={styles.emptyText}>No hay alertas registradas.</Text>
+            <Text style={[styles.emptyText, { color: theme.icon }]}>No hay alertas registradas.</Text>
           }
         />
       )}
@@ -81,13 +87,25 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', paddingTop: 50 },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', paddingHorizontal: 16 },
-  divider: { height: 2, backgroundColor: '#D32F2F', marginHorizontal: 16, marginVertical: 10 },
-  listContent: { padding: 16 },
+  container: { 
+    flex: 1, 
+    paddingTop: 50 
+  },
+  headerTitle: { 
+    fontSize: 24, 
+    fontWeight: 'bold', 
+    paddingHorizontal: 16 
+  },
+  divider: { 
+    height: 2, 
+    marginHorizontal: 16, 
+    marginVertical: 10 
+  },
+  listContent: { 
+    padding: 16 
+  },
   card: {
     flexDirection: 'row',
-    backgroundColor: '#f9f9f9',
     borderRadius: 12,
     padding: 12,
     marginBottom: 12,
@@ -97,11 +115,32 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    borderWidth: 1,
   },
-  cardImage: { width: 60, height: 60, borderRadius: 8, backgroundColor: '#ddd' },
-  cardContent: { flex: 1, marginLeft: 12 },
-  cardTitle: { fontSize: 16, fontWeight: 'bold', color: '#333' },
-  cardDate: { fontSize: 14, color: '#666', marginTop: 2 },
-  cardLocation: { fontSize: 12, color: '#888', marginTop: 2 },
-  emptyText: { textAlign: 'center', marginTop: 20, color: '#888' },
+  cardImage: { 
+    width: 60, 
+    height: 60, 
+    borderRadius: 8, 
+    backgroundColor: '#ddd' 
+  },
+  cardContent: { 
+    flex: 1, 
+    marginLeft: 12 
+  },
+  cardTitle: { 
+    fontSize: 16, 
+    fontWeight: 'bold' 
+  },
+  cardDate: { 
+    fontSize: 14, 
+    marginTop: 2 
+  },
+  cardLocation: { 
+    fontSize: 12, 
+    marginTop: 2 
+  },
+  emptyText: { 
+    textAlign: 'center', 
+    marginTop: 20 
+  },
 });
