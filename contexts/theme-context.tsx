@@ -1,8 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useColorScheme as useSystemColorScheme } from 'react-native';
 
-type ThemeMode = 'light' | 'dark' | 'system';
+type ThemeMode = 'light' | 'dark';
 type ColorScheme = 'light' | 'dark';
 
 interface ThemeContextType {
@@ -17,11 +16,10 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const THEME_STORAGE_KEY = '@app_theme_preference';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const systemColorScheme = useSystemColorScheme() ?? 'light';
-  const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>('light');
+  // Iniciamos isLoading en true para evitar el "parpadeo" inicial si el usuario tiene modo oscuro guardado
   const [isLoading, setIsLoading] = useState(true);
 
-  // Cargar preferencia guardada al iniciar
   useEffect(() => {
     loadThemePreference();
   }, []);
@@ -29,7 +27,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const loadThemePreference = async () => {
     try {
       const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
-      if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
+      if (savedTheme === 'light' || savedTheme === 'dark') {
         setThemeModeState(savedTheme);
       }
     } catch (error) {
@@ -40,21 +38,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setThemeMode = async (mode: ThemeMode) => {
+    setThemeModeState(mode); 
+
     try {
       await AsyncStorage.setItem(THEME_STORAGE_KEY, mode);
-      setThemeModeState(mode);
     } catch (error) {
       console.error('Error saving theme preference:', error);
     }
   };
 
-  // Determinar el color scheme actual
-  const colorScheme: ColorScheme = themeMode === 'system' ? systemColorScheme : themeMode;
+  const colorScheme: ColorScheme = themeMode;
   const isDark = colorScheme === 'dark';
 
-  // Mientras carga, usar el tema del sistema
   if (isLoading) {
-    return null; // O un splash screen si prefieres
+    return null; 
   }
 
   return (
@@ -64,7 +61,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Hook personalizado para usar el contexto
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (context === undefined) {

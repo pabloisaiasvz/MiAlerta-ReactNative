@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTranslation } from '@/hooks/use-translation';
 
 export interface AlertData {
   id: string;
@@ -19,6 +20,7 @@ export interface AlertData {
 export default function HistoryScreen() {
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme];
+  const { t } = useTranslation();
 
   const [alerts, setAlerts] = useState<AlertData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,7 @@ export default function HistoryScreen() {
       <Image source={{ uri: item.photoPath }} style={styles.cardImage} />
       
       <View style={styles.cardContent}>
-        <Text style={[styles.cardTitle, { color: theme.text }]}>Alerta #{item.id.slice(-4)}</Text> 
+        <Text style={[styles.cardTitle, { color: theme.text }]}>{t('alert')} #{item.id.slice(-4)}</Text> 
         <Text style={[styles.cardDate, { color: theme.icon }]}>{item.date}</Text>
         <Text style={[styles.cardLocation, { color: theme.icon }]} numberOfLines={1}>
            Lat: {item.latitude.toFixed(4)}, Lon: {item.longitude.toFixed(4)}
@@ -66,7 +68,7 @@ export default function HistoryScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <Text style={[styles.headerTitle, { color: theme.text }]}>Mis Alertas</Text>
+      <Text style={[styles.headerTitle, { color: theme.text }]}>{t('myAlerts')}</Text>
       <View style={[styles.divider, { backgroundColor: theme.tint }]} />
 
       {loading ? (
@@ -78,7 +80,7 @@ export default function HistoryScreen() {
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
-            <Text style={[styles.emptyText, { color: theme.icon }]}>No hay alertas registradas.</Text>
+            <Text style={[styles.emptyText, { color: theme.icon }]}>{t('noAlerts')}</Text>
           }
         />
       )}
@@ -89,7 +91,7 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    paddingTop: 50 
+    paddingTop: 10 
   },
   headerTitle: { 
     fontSize: 24, 

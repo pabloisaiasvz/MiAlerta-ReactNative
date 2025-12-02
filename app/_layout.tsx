@@ -7,6 +7,7 @@ import 'react-native-reanimated';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
+import { LanguageProvider } from '@/contexts/language-context';
 import { ThemeProvider } from '@/contexts/theme-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -27,10 +28,8 @@ function RootLayoutNav() {
     const inAuthGroup = segments[0] === '(auth)';
 
     if (!isAuthenticated && !inAuthGroup) {
-      // Si NO está logueado y NO está en login/registro -> Mandar a Login
       router.replace('/(auth)/login');
     } else if (isAuthenticated && inAuthGroup) {
-      // Si SÍ está logueado y está en login/registro -> Mandar a Tabs
       router.replace('/(tabs)');
     }
   }, [isAuthenticated, segments, isLoading]);
@@ -50,11 +49,10 @@ function RootLayoutNav() {
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen 
-            name="modal" 
+            name="settings" 
             options={{ 
-              presentation: 'modal', 
-              title: 'Modal',
-              headerShown: true 
+              presentation: 'modal',
+              headerShown: false
             }} 
           />
         </Stack>
@@ -67,9 +65,11 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <RootLayoutNav />
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <RootLayoutNav />
+        </AuthProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

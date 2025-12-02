@@ -9,7 +9,6 @@ import {
   Modal,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -20,20 +19,24 @@ import { Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function SettingsScreen() {
   const router = useRouter();
   
+  // 1. Obtener esquemas de color correctamente
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme];
-  const { themeMode, setThemeMode, isDark } = useTheme();
+  const isDark = colorScheme === 'dark';
   
+  const { themeMode, setThemeMode } = useTheme();
+  const { t, language, setLanguage } = useTranslation();
   const { userData, logout, subscribe, unsubscribe } = useAuth();
 
   const [otherHash, setOtherHash] = useState('');
-  const [language, setLanguage] = useState('Español');
   const [loading, setLoading] = useState(false);
   const [showSubscriptionsModal, setShowSubscriptionsModal] = useState(false);
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
 
   const userHash = userData?.hash || 'Cargando...';
   const subscriptions = userData?.subscriptions || [];
@@ -41,13 +44,13 @@ export default function SettingsScreen() {
   const copyToClipboard = async () => {
     if (userHash) {
       await Clipboard.setStringAsync(userHash);
-      Alert.alert('Copiado', 'Tu Hash ha sido copiado al portapapeles.');
+      Alert.alert(t('copied'), t('hashCopied'));
     }
   };
 
   const handleSubscribe = async () => {
     if (!otherHash.trim()) {
-      Alert.alert('Error', 'El hash no puede estar vacío');
+      Alert.alert(t('error'), 'El hash no puede estar vacío');
       return;
     }
 
@@ -56,13 +59,13 @@ export default function SettingsScreen() {
       const result = await subscribe(otherHash.trim());
       
       if (result.success) {
-        Alert.alert('Éxito', `Te has suscrito a las alertas de: ${otherHash}`);
+        Alert.alert(t('success'), `Te has suscrito a las alertas de: ${otherHash}`);
         setOtherHash('');
       } else {
-        Alert.alert('Error', result.message);
+        Alert.alert(t('error'), result.message);
       }
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      Alert.alert(t('error'), error.message);
     } finally {
       setLoading(false);
     }
@@ -70,19 +73,19 @@ export default function SettingsScreen() {
 
   const handleUnsubscribe = async (hash: string) => {
     Alert.alert(
-      'Dejar de seguir',
+      t('unsubscribe'),
       `¿Quieres eliminar la suscripción a ${hash}?`,
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('cancel'), style: 'cancel' },
         {
-          text: 'Eliminar',
+          text: t('delete'),
           style: 'destructive',
           onPress: async () => {
             const result = await unsubscribe(hash);
             if (result.success) {
-              Alert.alert('Éxito', 'Suscripción eliminada');
+              Alert.alert(t('success'), 'Suscripción eliminada');
             } else {
-              Alert.alert('Error', result.message);
+              Alert.alert(t('error'), result.message);
             }
           },
         },
@@ -92,12 +95,12 @@ export default function SettingsScreen() {
 
   const handleLogout = () => {
     Alert.alert(
-      'Cerrar Sesión',
+      t('logout'),
       '¿Estás seguro que deseas salir?',
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('cancel'), style: 'cancel' },
         {
-          text: 'Salir',
+          text: t('ok'),
           style: 'destructive',
           onPress: async () => {
             await logout();
@@ -107,8 +110,13 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleThemeToggle = (value: boolean) => {
-    setThemeMode(value ? 'dark' : 'light');
+  const handleThemeChange = async (mode: 'light' | 'dark') => {
+    await setThemeMode(mode);
+  };
+
+  const handleLanguageSelect = async (lang: 'es' | 'en') => {
+    await setLanguage(lang);
+    setShowLanguageModal(false);
   };
 
   const renderSubscriptionItem = ({ item }: { item: string }) => (
@@ -121,48 +129,61 @@ export default function SettingsScreen() {
         style={styles.deleteButton}
         onPress={() => handleUnsubscribe(item)}
       >
-        <Ionicons name="trash-outline" size={20} color={theme.tint} />
+        <Ionicons name="trash-outline" size={20} color="#D32F2F" />
       </TouchableOpacity>
     </View>
   );
+
+  // --- ESTILOS DINÁMICOS ---
+  const cardBackgroundColor = isDark ? '#1C1C1E' : '#FFFFFF';
+  const inputBackgroundColor = isDark ? '#2C2C2E' : '#F9F9F9';
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
       <Stack.Screen 
         options={{ 
-          title: 'Configuración',
+          title: t('settings'),
           headerTintColor: theme.text,
           headerStyle: { backgroundColor: theme.background }
         }} 
       />
 
-      <View style={[styles.userInfoContainer, { backgroundColor: theme.background, borderColor: theme.icon }]}>
-        <Ionicons name="person-circle" size={60} color={theme.tint} />
+      {/* Información del Usuario */}
+      <View style={[styles.userInfoContainer, { backgroundColor: cardBackgroundColor, borderColor: theme.icon }]}>
+        <Ionicons name="person-circle" size={60} color={theme.text} />
         <Text style={[styles.userEmail, { color: theme.text }]}>{userData?.email}</Text>
-        <Text style={[styles.userLabel, { color: theme.icon }]}>Cuenta Activa</Text>
+        <Text style={[styles.userLabel, { color: theme.icon }]}>{t('account')}</Text>
       </View>
 
-      <Text style={[styles.sectionTitle, { color: theme.tint }]}>Tu Hash de Identificación</Text>
-      <View style={[styles.card, { backgroundColor: theme.background, borderColor: theme.icon }]}>
+      {/* Hash de Identificación */}
+      <Text style={[styles.sectionTitle, { color: theme.tint }]}>{t('myHash')}</Text>
+      <View style={[styles.card, { backgroundColor: cardBackgroundColor, borderColor: theme.icon }]}>
         <View style={styles.rowBetween}>
           <Text style={[styles.hashText, { color: theme.text }]}>{userHash}</Text>
-          <TouchableOpacity onPress={copyToClipboard} style={[styles.iconButton, { backgroundColor: theme.tint }]}>
-            <Ionicons name="copy-outline" size={22} color="#fff" />
+          
+          <TouchableOpacity 
+            onPress={copyToClipboard} 
+            style={[styles.iconButton, { backgroundColor: theme.tint }]}
+          >
+            {/* Si es modo oscuro, el tinte es blanco, así que el icono debe ser oscuro para verse */}
+            <Ionicons name="copy-outline" size={20} color={isDark ? '#000' : '#fff'} />
           </TouchableOpacity>
         </View>
-        <Text style={[styles.helperText, { color: theme.icon }]}>Comparte este código para que te sigan.</Text>
+        <Text style={[styles.helperText, { color: theme.icon }]}>{t('shareHash')}</Text>
       </View>
 
-      <Text style={[styles.sectionTitle, { color: theme.tint }]}>Suscribirse a Alertas</Text>
-      <View style={[styles.inputContainer, { backgroundColor: theme.background, borderColor: theme.icon }]}>
-        <Text style={[styles.label, { color: theme.icon }]}>Pegar Hash aquí</Text>
+      {/* Suscribirse a Alertas */}
+      <Text style={[styles.sectionTitle, { color: theme.tint }]}>{t('addSubscription')}</Text>
+      <View style={[styles.inputContainer, { backgroundColor: cardBackgroundColor, borderColor: theme.icon }]}>
+        <Text style={[styles.label, { color: theme.icon }]}>{t('enterHash')}</Text>
+        
         <TextInput
           style={[
             styles.input,
             { 
               borderColor: theme.icon,
               color: theme.text,
-              backgroundColor: theme.background
+              backgroundColor: inputBackgroundColor
             }
           ]}
           value={otherHash}
@@ -172,59 +193,178 @@ export default function SettingsScreen() {
           autoCapitalize="none"
           autoCorrect={false}
         />
+        
         <TouchableOpacity
           style={[styles.primaryButton, { backgroundColor: theme.tint }, loading && styles.disabledButton]}
           onPress={handleSubscribe}
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={isDark ? '#000' : '#fff'} />
           ) : (
-            <Text style={styles.primaryButtonText}>SUSCRIBIRSE</Text>
+            <Text style={[styles.primaryButtonText, { color: isDark ? '#000' : '#fff' }]}>
+                {t('subscribe').toUpperCase()}
+            </Text>
           )}
         </TouchableOpacity>
       </View>
 
+      {/* Ver Suscripciones */}
       <TouchableOpacity
-        style={[styles.secondaryButton, { backgroundColor: theme.background, borderColor: theme.icon }]}
+        style={[styles.secondaryButton, { backgroundColor: cardBackgroundColor, borderColor: theme.icon }]}
         onPress={() => setShowSubscriptionsModal(true)}
       >
         <Ionicons name="list-outline" size={20} color={theme.text} style={{ marginRight: 8 }} />
         <Text style={[styles.secondaryButtonText, { color: theme.text }]}>
-          Ver mis suscripciones ({subscriptions.length})
+          {t('mySubscriptions')} ({subscriptions.length})
         </Text>
       </TouchableOpacity>
 
       <View style={[styles.divider, { backgroundColor: theme.icon }]} />
 
-      <View style={[styles.rowOption, { backgroundColor: theme.background, borderColor: theme.icon }]}>
-        <Text style={[styles.optionText, { color: theme.text }]}>Tema Oscuro</Text>
-        <Switch
-          value={isDark}
-          onValueChange={handleThemeToggle}
-          trackColor={{ false: theme.icon, true: theme.tint }}
-          thumbColor="#fff"
-        />
+      {/* IDIOMA */}
+      <View style={styles.settingsSection}>
+        <Text style={[styles.settingsSectionTitle, { color: theme.icon }]}>{t('language').toUpperCase()}</Text>
+        
+        <TouchableOpacity
+          style={[styles.rowOption, { backgroundColor: cardBackgroundColor, borderColor: theme.tint }]}
+          onPress={() => setShowLanguageModal(true)}
+        >
+          <View style={styles.optionLeft}>
+            <Ionicons name="language-outline" size={24} color={theme.tint} />
+            <View>
+              <Text style={[styles.optionText, { color: theme.text, fontWeight: '600' }]}>
+                {language === 'es' ? '🇪🇸 Español' : '🇺🇸 English'}
+              </Text>
+              <Text style={[styles.optionSubtext, { color: theme.icon }]}>
+                {language === 'es' ? 'Toca para cambiar' : 'Tap to change'}
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={theme.tint} />
+        </TouchableOpacity>
       </View>
 
-      <View style={[styles.rowOption, { backgroundColor: theme.background, borderColor: theme.icon }]}>
-        <Text style={[styles.optionText, { color: theme.text }]}>Idioma</Text>
-        <TouchableOpacity onPress={() => setLanguage(language === 'Español' ? 'English' : 'Español')}>
-          <Text style={{ color: theme.tint, fontWeight: 'bold' }}>{language}</Text>
-        </TouchableOpacity>
+      {/* TEMA */}
+      <View style={styles.settingsSection}>
+        <Text style={[styles.settingsSectionTitle, { color: theme.icon }]}>{t('theme').toUpperCase()}</Text>
+        
+        <View style={styles.themeGrid}>
+          {/* Light */}
+          <TouchableOpacity
+            style={[
+              styles.themeOption,
+              { backgroundColor: cardBackgroundColor, borderColor: theme.icon },
+              themeMode === 'light' && { borderColor: theme.tint, borderWidth: 2 },
+            ]}
+            onPress={() => handleThemeChange('light')}
+          >
+            <View style={[styles.themePreview, { backgroundColor: '#fff', borderColor: '#ddd' }]}>
+              <Ionicons name="sunny" size={32} color="#FDB813" />
+            </View>
+            <Text style={[
+              styles.themeLabel, 
+              { color: theme.text },
+              themeMode === 'light' && { fontWeight: 'bold', color: theme.tint }
+            ]}>
+              {t('light')}
+            </Text>
+            {themeMode === 'light' && (
+              <Ionicons name="checkmark-circle" size={24} color={theme.tint} style={styles.themeCheck} />
+            )}
+          </TouchableOpacity>
+
+          {/* Dark */}
+          <TouchableOpacity
+            style={[
+              styles.themeOption,
+              { backgroundColor: cardBackgroundColor, borderColor: theme.icon },
+              themeMode === 'dark' && { borderColor: theme.tint, borderWidth: 2 },
+            ]}
+            onPress={() => handleThemeChange('dark')}
+          >
+            <View style={[styles.themePreview, { backgroundColor: '#1a1a1a', borderColor: '#333' }]}>
+              <Ionicons name="moon" size={32} color="#7B68EE" />
+            </View>
+            <Text style={[
+              styles.themeLabel, 
+              { color: theme.text },
+              themeMode === 'dark' && { fontWeight: 'bold', color: theme.tint }
+            ]}>
+              {t('dark')}
+            </Text>
+            {themeMode === 'dark' && (
+              <Ionicons name="checkmark-circle" size={24} color={theme.tint} style={styles.themeCheck} />
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={[styles.divider, { backgroundColor: theme.icon }]} />
 
+      {/* Cerrar Sesión */}
       <TouchableOpacity 
-        style={[styles.logoutButton, { borderColor: theme.tint, backgroundColor: theme.background }]} 
+        style={[styles.logoutButton, { borderColor: '#D32F2F', backgroundColor: cardBackgroundColor }]} 
         onPress={handleLogout}
       >
-        <Text style={[styles.logoutText, { color: theme.tint }]}>CERRAR SESIÓN</Text>
+        <Ionicons name="log-out-outline" size={22} color="#D32F2F" />
+        <Text style={[styles.logoutText, { color: '#D32F2F' }]}>{t('logout').toUpperCase()}</Text>
       </TouchableOpacity>
 
       <View style={{ height: 40 }} />
 
+      {/* MODAL DE SELECCIÓN DE IDIOMA */}
+      <Modal
+        visible={showLanguageModal}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setShowLanguageModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.languageModal, { backgroundColor: cardBackgroundColor }]}>
+            <Text style={[styles.languageModalTitle, { color: theme.text }]}>
+              {language === 'es' ? 'Selecciona el idioma' : 'Select language'}
+            </Text>
+            
+            <TouchableOpacity
+              style={[
+                styles.languageOption,
+                { backgroundColor: cardBackgroundColor, borderColor: theme.icon },
+                language === 'es' && { borderColor: theme.tint, borderWidth: 2 }
+              ]}
+              onPress={() => handleLanguageSelect('es')}
+            >
+              <Text style={styles.languageFlag}>🇪🇸</Text>
+              <Text style={[styles.languageText, { color: theme.text }]}>Español</Text>
+              {language === 'es' && <Ionicons name="checkmark-circle" size={24} color={theme.tint} />}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.languageOption,
+                { backgroundColor: cardBackgroundColor, borderColor: theme.icon },
+                language === 'en' && { borderColor: theme.tint, borderWidth: 2 }
+              ]}
+              onPress={() => handleLanguageSelect('en')}
+            >
+              <Text style={styles.languageFlag}>🇺🇸</Text>
+              <Text style={[styles.languageText, { color: theme.text }]}>English</Text>
+              {language === 'en' && <Ionicons name="checkmark-circle" size={24} color={theme.tint} />}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.cancelButton, { backgroundColor: theme.icon + '20' }]}
+              onPress={() => setShowLanguageModal(false)}
+            >
+              <Text style={[styles.cancelButtonText, { color: theme.text }]}>
+                {language === 'es' ? 'Cancelar' : 'Cancel'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal de Suscripciones */}
       <Modal
         visible={showSubscriptionsModal}
         animationType="slide"
@@ -232,8 +372,8 @@ export default function SettingsScreen() {
         onRequestClose={() => setShowSubscriptionsModal(false)}
       >
         <View style={[styles.modalContainer, { backgroundColor: theme.background }]}>
-          <View style={[styles.modalHeader, { backgroundColor: theme.background, borderBottomColor: theme.icon }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Suscripciones Activas</Text>
+          <View style={[styles.modalHeader, { backgroundColor: cardBackgroundColor, borderBottomColor: theme.icon }]}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>{t('mySubscriptions')}</Text>
             <TouchableOpacity onPress={() => setShowSubscriptionsModal(false)}>
               <Ionicons name="close" size={28} color={theme.text} />
             </TouchableOpacity>
@@ -242,7 +382,8 @@ export default function SettingsScreen() {
           {subscriptions.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="people-outline" size={50} color={theme.icon} />
-              <Text style={[styles.emptyText, { color: theme.icon }]}>No sigues a nadie aún.</Text>
+              <Text style={[styles.emptyText, { color: theme.icon }]}>{t('noSubscriptions')}</Text>
+              <Text style={[styles.emptySubtext, { color: theme.icon }]}>{t('subscribeToOthers')}</Text>
             </View>
           ) : (
             <FlatList
@@ -260,35 +401,217 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16 },
-  userInfoContainer: { alignItems: 'center', marginBottom: 10, padding: 16, borderRadius: 12, borderWidth: 1 },
+  userInfoContainer: { 
+    alignItems: 'center', 
+    marginBottom: 10, 
+    padding: 16, 
+    borderRadius: 12, 
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
   userEmail: { fontSize: 16, fontWeight: 'bold', marginTop: 8 },
-  userLabel: { fontSize: 12 },
+  userLabel: { fontSize: 12, marginTop: 4 },
   sectionTitle: { fontSize: 18, fontWeight: 'bold', marginTop: 20, marginBottom: 10 },
-  card: { borderRadius: 12, padding: 16, elevation: 2, borderWidth: 1 },
+  card: { 
+    borderRadius: 12, 
+    padding: 16, 
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  hashText: { fontSize: 18, fontWeight: 'bold', fontFamily: 'monospace' },
+  hashText: { fontSize: 18, fontWeight: 'bold', fontFamily: 'monospace', flex: 1 },
   iconButton: { padding: 8, borderRadius: 8 },
   helperText: { fontSize: 12, marginTop: 8, fontStyle: 'italic' },
-  inputContainer: { padding: 16, borderRadius: 12, elevation: 2, borderWidth: 1 },
-  label: { marginBottom: 5, fontSize: 12 },
+  inputContainer: { 
+    padding: 16, 
+    borderRadius: 12, 
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  label: { marginBottom: 5, fontSize: 12, fontWeight: '600' },
   input: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 16, marginBottom: 12 },
   primaryButton: { padding: 14, borderRadius: 8, alignItems: 'center' },
   disabledButton: { opacity: 0.6 },
-  primaryButtonText: { color: 'white', fontWeight: 'bold', fontSize: 16 },
-  secondaryButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', borderWidth: 1, padding: 14, borderRadius: 8, marginTop: 16 },
+  primaryButtonText: { fontWeight: 'bold', fontSize: 16 },
+  secondaryButton: { 
+    flexDirection: 'row', 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    borderWidth: 1, 
+    padding: 14, 
+    borderRadius: 8, 
+    marginTop: 16 
+  },
   secondaryButtonText: { fontWeight: '500' },
   divider: { height: 1, marginVertical: 24 },
-  rowOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 10, borderRadius: 8, marginBottom: 8, borderWidth: 1 },
+  settingsSection: { marginBottom: 20 },
+  settingsSectionTitle: { 
+    fontSize: 12, 
+    fontWeight: '700', 
+    marginBottom: 12, 
+    letterSpacing: 1
+  },
+  rowOption: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    paddingVertical: 16, 
+    paddingHorizontal: 16, 
+    borderRadius: 12, 
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  optionLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   optionText: { fontSize: 16 },
-  logoutButton: { marginTop: 10, padding: 15, borderRadius: 8, borderWidth: 1, alignItems: 'center' },
+  optionSubtext: { fontSize: 12, marginTop: 2 },
+  themeGrid: { 
+    flexDirection: 'row', 
+    gap: 12,
+  },
+  themeOption: {
+    flex: 1,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+    position: 'relative',
+  },
+  themePreview: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+    borderWidth: 2,
+  },
+  themeLabel: {
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  themeCheck: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+  },
+  logoutButton: { 
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10, 
+    padding: 15, 
+    borderRadius: 12, 
+    borderWidth: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
   logoutText: { fontWeight: 'bold', fontSize: 16 },
+  
+  // Modal de Idioma
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  languageModal: {
+    width: '85%',
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  languageModalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  languageOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 12,
+    gap: 12,
+  },
+  languageFlag: {
+    fontSize: 32,
+  },
+  languageText: {
+    fontSize: 18,
+    fontWeight: '500',
+    flex: 1,
+  },
+  cancelButton: {
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  
+  // Modal de Suscripciones
   modalContainer: { flex: 1 },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1 },
+  modalHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    padding: 16, 
+    borderBottomWidth: 1,
+    paddingTop: 50,
+  },
   modalTitle: { fontSize: 20, fontWeight: 'bold' },
-  subscriptionItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderRadius: 12, marginBottom: 10, borderWidth: 1 },
+  subscriptionItem: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    padding: 16, 
+    borderRadius: 12, 
+    marginBottom: 10, 
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
   subscriptionInfo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  subscriptionHash: { fontSize: 16, fontWeight: '500' },
+  subscriptionHash: { fontSize: 16, fontWeight: '500', fontFamily: 'monospace' },
   deleteButton: { padding: 8 },
-  emptyState: { alignItems: 'center', marginTop: 50 },
-  emptyText: { fontSize: 16, marginTop: 10 },
+  emptyState: { alignItems: 'center', marginTop: 100, paddingHorizontal: 40 },
+  emptyText: { fontSize: 16, marginTop: 16, fontWeight: '600' },
+  emptySubtext: { fontSize: 14, marginTop: 8, textAlign: 'center' },
 });

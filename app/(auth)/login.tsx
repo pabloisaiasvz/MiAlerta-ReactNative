@@ -2,23 +2,31 @@ import { Ionicons } from '@expo/vector-icons';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { login, isLoading } = useAuth();
+  const { t } = useTranslation();
+  
+  // 1. Obtener el tema
+  const colorScheme = useColorScheme();
+  const theme = Colors[colorScheme];
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,14 +62,30 @@ export default function LoginScreen() {
 
     try {
       await login(email.trim(), password);
-      // La redirección la maneja el _layout principal, así que aquí solo esperamos
+      // La redirección la maneja el AuthContext / _layout
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      Alert.alert(t('error'), error.message);
     }
   };
+  // -------------------------
+
+  // Estilos dinámicos para los inputs
+  const inputContainerStyle = [
+    styles.inputWrapper,
+    { 
+      backgroundColor: colorScheme === 'dark' ? theme.background : '#f9f9f9',
+      borderColor: theme.icon 
+    }
+  ];
+
+  // Estilo dinámico para el texto del input
+  const inputTextStyle = [
+    styles.input,
+    { color: theme.text }
+  ];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -71,18 +95,19 @@ export default function LoginScreen() {
             <View style={styles.logoContainer}>
               <Ionicons name="alert-circle" size={80} color="#D32F2F" />
             </View>
-            <Text style={styles.title}>MiAlerta</Text>
-            <Text style={styles.subtitle}>Inicia sesión para continuar</Text>
+            <Text style={styles.title}>{t('appName')}</Text>
+            <Text style={[styles.subtitle, { color: theme.icon }]}>{t('login')}</Text>
           </View>
 
           <View style={styles.form}>
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Correo Electrónico</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="mail-outline" size={20} color="#666" style={styles.inputIcon} />
+              <Text style={[styles.label, { color: theme.text }]}>{t('email')}</Text>
+              <View style={inputContainerStyle}>
+                <Ionicons name="mail-outline" size={20} color={theme.icon} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={inputTextStyle}
                   placeholder="tu@email.com"
+                  placeholderTextColor={theme.icon}
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -94,12 +119,13 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Contraseña</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={20} color="#666" style={styles.inputIcon} />
+              <Text style={[styles.label, { color: theme.text }]}>{t('password')}</Text>
+              <View style={inputContainerStyle}>
+                <Ionicons name="lock-closed-outline" size={20} color={theme.icon} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={inputTextStyle}
                   placeholder="••••••••"
+                  placeholderTextColor={theme.icon}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -108,7 +134,7 @@ export default function LoginScreen() {
                   <Ionicons
                     name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                     size={20}
-                    color="#666"
+                    color={theme.icon}
                   />
                 </TouchableOpacity>
               </View>
@@ -123,16 +149,16 @@ export default function LoginScreen() {
               {isLoading ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={styles.loginButtonText}>INICIAR SESIÓN</Text>
+                <Text style={styles.loginButtonText}>{t('loginButton')}</Text>
               )}
             </TouchableOpacity>
           </View>
 
           <View style={styles.registerContainer}>
-            <Text style={styles.registerText}>¿No tienes cuenta? </Text>
+            <Text style={[styles.registerText, { color: theme.icon }]}>{t('noAccount')} </Text>
             <Link href="/(auth)/register" asChild>
               <TouchableOpacity>
-                <Text style={styles.registerLink}>Regístrate</Text>
+                <Text style={styles.registerLink}>{t('signUp')}</Text>
               </TouchableOpacity>
             </Link>
           </View>
@@ -143,17 +169,17 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1 },
   keyboardView: { flex: 1 },
   content: { flex: 1, padding: 24, justifyContent: 'center' },
   header: { alignItems: 'center', marginBottom: 40 },
   logoContainer: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFEBEE', justifyContent: 'center', alignItems: 'center', marginBottom: 16 },
   title: { fontSize: 32, fontWeight: 'bold', color: '#D32F2F', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#666' },
+  subtitle: { fontSize: 16 },
   form: { gap: 16 },
   inputContainer: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600', color: '#333' },
-  inputWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ddd', borderRadius: 12, paddingHorizontal: 12, backgroundColor: '#f9f9f9' },
+  label: { fontSize: 14, fontWeight: '600' },
+  inputWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12 },
   inputIcon: { marginRight: 10 },
   input: { flex: 1, paddingVertical: 14, fontSize: 16 },
   errorText: { color: '#D32F2F', fontSize: 12 },
@@ -161,6 +187,6 @@ const styles = StyleSheet.create({
   loginButtonDisabled: { backgroundColor: '#E57373' },
   loginButtonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   registerContainer: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
-  registerText: { color: '#666', fontSize: 14 },
+  registerText: { fontSize: 14 },
   registerLink: { color: '#D32F2F', fontSize: 14, fontWeight: '600' },
 });
